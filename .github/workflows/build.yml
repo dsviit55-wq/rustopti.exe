@@ -14,40 +14,56 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Verify main.cpp exists
-        shell: pwsh
+        shell: cmd
         run: |
-          if (-not (Test-Path "main.cpp")) {
-            Write-Host "=== ERROR: main.cpp NOT FOUND ==="
-            Write-Host "Files in repo root:"
-            Get-ChildItem -Force | Select-Object Name
-            exit 1
-          }
-          $size = (Get-Item "main.cpp").Length
-          Write-Host "main.cpp found, size: $size bytes"
-          Write-Host "First 3 lines:"
-          Get-Content "main.cpp" -TotalCount 3
+          echo === Current directory ===
+          cd
+          echo === Files in repo ===
+          dir /a
+          echo === main.cpp size ===
+          if not exist main.cpp (
+            echo ERROR: main.cpp NOT FOUND
+            exit /b 1
+          )
+          dir main.cpp
+          echo === First 5 lines of main.cpp ===
+          type main.cpp | more +0
+          echo.
+          echo (cut after 5 lines)
 
-      - name: Setup MSVC and Compile
-        shell: pwsh
+      - name: Compile with MSVC
+        shell: cmd
         run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          if (-not (Test-Path $vswhere)) {
-            Write-Error "vswhere.exe not found"
-            exit 1
-          }
-          $vsPath = & $vswhere -latest -property installationPath
-          Write-Host "VS Path: $vsPath"
-          $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
-          if (-not (Test-Path $vcvars)) {
-            Write-Error "vcvars64.bat not found at $vcvars"
-            exit 1
-          }
-          Write-Host "vcvars: $vcvars"
-          cmd /c "call `"$vcvars`" && cl /nologo /EHsc /O2 /std:c++17 main.cpp /link psapi.lib advapi32.lib comctl32.lib shlwapi.lib /OUT:rustopt.exe"
-          if (-not (Test-Path "rustopt.exe")) {
-            Write-Error "rustopt.exe was NOT created"
-            exit 1
-          }
+          echo === Finding Visual Studio ===
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSPATH=%%i
+          echo VS path: %VSPATH%
+          if not exist "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat" (
+            echo ERROR: vcvars64.bat not found at %VSPATH%
+            echo Trying to list what is there:
+            dir "%VSPATH%\VC\Auxiliary\Build" 2>nul
+            echo Fallback - listing all VS installs:
+            "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -all -products *
+            exit /b 1
+          )
+          echo === Calling vcvars64 ===
+          call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 (
+            echo ERROR: vcvars64 failed
+            exit /b 1
+          )
+          echo === Checking cl.exe ===
+          where cl
+          cl 2>&1
+          echo === Compiling ===
+          cl /nologo /EHsc /O2 /std:c++17 main.cpp /link psapi.lib advapi32.lib comctl32.lib shlwapi.lib /OUT:rustopt.exe
+          echo === Compile exit code: %errorlevel% ===
+          echo === Files after compile ===
+          dir *.exe *.obj 2>nul
+          if not exist rustopt.exe (
+            echo ERROR: rustopt.exe WAS NOT CREATED - see cl output above
+            exit /b 1
+          )
+          echo === BUILD OK ===
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
