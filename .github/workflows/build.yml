@@ -1,3 +1,36 @@
+name: Build rustopt.exe
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify main.cpp exists
+        shell: cmd
+        run: |
+          echo === Current directory ===
+          cd
+          echo === Files in repo ===
+          dir /a
+          echo === main.cpp size ===
+          if not exist main.cpp (
+            echo ERROR: main.cpp NOT FOUND
+            exit /b 1
+          )
+          dir main.cpp
+          echo === First 5 lines of main.cpp ===
+          type main.cpp | more +0
+          echo.
+          echo (cut after 5 lines)
+
       - name: Compile with MSVC
         shell: cmd
         run: |
@@ -9,10 +42,23 @@
           call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
           echo === Compiling ===
           cl /nologo /EHsc /O2 /std:c++17 main.cpp /link psapi.lib advapi32.lib comctl32.lib shlwapi.lib /OUT:rustopt.exe 2>&1
-          set CLCODE=%errorlevel%
-          echo === cl exit code: %CLCODE% ===
           if not exist rustopt.exe (
             echo ERROR: rustopt.exe NOT CREATED
             exit /b 1
           )
           echo === BUILD OK ===
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustopt-windows-x64
+          path: rustopt.exe
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          files: rustopt.exe
+          draft: false
+          prerelease: false
