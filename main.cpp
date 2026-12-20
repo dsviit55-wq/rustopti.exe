@@ -66,14 +66,6 @@ static std::wstring A2W(const std::string& a) {
     MultiByteToWideChar(CP_UTF8, 0, a.c_str(), -1, out.data(), len);
     return out;
 }
-static void AppendLogUI(const std::wstring& line) {
-    if (!g_logEdit) return;
-    int len = GetWindowTextLengthW(g_logEdit);
-    SendMessageW(g_logEdit, EM_SETSEL, len, len);
-    std::wstring tmp = line + L"\r\n";
-    SendMessageW(g_logEdit, EM_REPLACESEL, FALSE, (LPARAM)tmp.c_str());
-    SendMessageW(g_logEdit, EM_SCROLLCARET, 0, 0);
-}
 static void Log(const std::string& msg) {
     std::ofstream f(g_logFile, std::ios::app);
     if (f) {
