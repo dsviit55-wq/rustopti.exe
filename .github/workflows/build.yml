@@ -41,8 +41,7 @@ jobs:
           )
           call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
           echo === Compiling ===
-          cl /nologo /EHsc /O2 /std:c++17 main.cpp /link psapi.lib advapi32.lib comctl32.lib shlwapi.lib /OUT:rustopt.exe 2>&1
-          if not exist rustopt.exe (
+         cl /nologo /EHsc /O2 /std:c++17 main.cpp /link psapi.lib advapi32.lib comctl32.lib shlwapi.lib /SUBSYSTEM:WINDOWS /OUT:rustopt.exe 2>&1
             echo ERROR: rustopt.exe NOT CREATED
             exit /b 1
           )
