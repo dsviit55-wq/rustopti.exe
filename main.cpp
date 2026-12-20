@@ -3,6 +3,7 @@
 #define _UNICODE
 #include <windows.h>
 #include <winsvc.h>
+#include <shellapi.h>
 #include <commctrl.h>
 #include <tlhelp32.h>
 #include <psapi.h>
