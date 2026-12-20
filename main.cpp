@@ -1,9 +1,10 @@
 #define WIN32_LEAN_AND_MEAN
 #define UNICODE
 #define _UNICODE
+#pragma comment(linker, "/SUBSYSTEM:WINDOWS")
 #include <windows.h>
 #include <winsvc.h>
-#include <shellapi.h>
+#include <cstring>
 #include <commctrl.h>
 #include <tlhelp32.h>
 #include <psapi.h>
