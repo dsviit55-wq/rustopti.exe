@@ -1,0 +1,65 @@
+name: Build rustopt.exe
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify main.cpp exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "main.cpp")) {
+            Write-Host "=== ERROR: main.cpp NOT FOUND ==="
+            Write-Host "Files in repo root:"
+            Get-ChildItem -Force | Select-Object Name
+            exit 1
+          }
+          $size = (Get-Item "main.cpp").Length
+          Write-Host "main.cpp found, size: $size bytes"
+          Write-Host "First 3 lines:"
+          Get-Content "main.cpp" -TotalCount 3
+
+      - name: Setup MSVC and Compile
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path $vswhere)) {
+            Write-Error "vswhere.exe not found"
+            exit 1
+          }
+          $vsPath = & $vswhere -latest -property installationPath
+          Write-Host "VS Path: $vsPath"
+          $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
+          if (-not (Test-Path $vcvars)) {
+            Write-Error "vcvars64.bat not found at $vcvars"
+            exit 1
+          }
+          Write-Host "vcvars: $vcvars"
+          cmd /c "call `"$vcvars`" && cl /nologo /EHsc /O2 /std:c++17 main.cpp /link psapi.lib advapi32.lib comctl32.lib shlwapi.lib /OUT:rustopt.exe"
+          if (-not (Test-Path "rustopt.exe")) {
+            Write-Error "rustopt.exe was NOT created"
+            exit 1
+          }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustopt-windows-x64
+          path: rustopt.exe
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          files: rustopt.exe
+          draft: false
+          prerelease: false
